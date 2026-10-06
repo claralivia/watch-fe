@@ -9,11 +9,12 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.watchbridge"
+        // Own ID: never collides with (or accepts updates meant for) the upstream WatchBridge APK
+        applicationId = "com.watchfe.bridge"
         minSdk = 30
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull()) ?: 1
-        versionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+        versionCode = 1
+        versionName = "0.1.0-watchfe"
     }
 
     signingConfigs {
@@ -29,16 +30,24 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the release app instead of replacing it (different signing key)
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Only attach the release signing config when KEYSTORE_PATH is set,
-            // so `./gradlew assembleDebug` works locally without a keystore.
-            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
-                signingConfig = signingConfigs.getByName("release")
+            // Installed only by us over adb, never through a store: when no release keystore is
+            // set, sign with this PC's debug key (same as assistente-voz-central). Only an APK
+            // signed with that key can update the app on the watch.
+            signingConfig = if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
@@ -62,6 +71,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     // Compose BOM
     implementation(platform(libs.compose.bom))
@@ -75,10 +85,22 @@ dependencies {
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.navigation)
 
+    // Wear OS Tiles
+    implementation(libs.wear.tiles)
+    implementation(libs.wear.protolayout)
+    implementation(libs.wear.protolayout.material)
+    implementation(libs.androidx.concurrent.futures)
+
+    // Media session + Ongoing Activity
+    implementation(libs.androidx.media)
+    implementation(libs.wear.ongoing)
+
     // Nordic BLE
     implementation(libs.nordic.ble.ktx)
     implementation(libs.nordic.ble.common)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
+
+    testImplementation(libs.junit)
 }

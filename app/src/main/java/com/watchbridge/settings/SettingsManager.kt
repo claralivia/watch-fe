@@ -3,6 +3,8 @@ package com.watchbridge.settings
 import android.content.Context
 import android.content.SharedPreferences
 import com.watchbridge.ancs.AncsConstants
+import com.watchbridge.notification.NotificationChannels
+import com.watchbridge.tile.ConnectionTileService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,9 +23,15 @@ class SettingsManager(context: Context) {
         private const val KEY_RESPECT_DND = "respect_dnd"
         private const val KEY_SHOW_PRE_EXISTING = "show_pre_existing"
         private const val KEY_SHOW_SILENT = "show_silent"
+        private const val KEY_SHOW_PHONE_INFO = "show_phone_info"
+        private const val KEY_CALLS_ON_WATCH = "calls_on_watch"
+        private const val KEY_CALL_PERMISSIONS_ASKED = "call_permissions_asked"
         private const val KEY_CATEGORY_PREFIX = "category_enabled_"
+        private const val KEY_SEEN_APPS = "seen_apps"
+        private const val KEY_APP_PREFIX = "app_enabled_"
     }
 
+    private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -40,6 +48,16 @@ class SettingsManager(context: Context) {
     private val _showSilent = MutableStateFlow(prefs.getBoolean(KEY_SHOW_SILENT, false))
     val showSilent: StateFlow<Boolean> = _showSilent.asStateFlow()
 
+    private val _showPhoneInfo = MutableStateFlow(prefs.getBoolean(KEY_SHOW_PHONE_INFO, true))
+    val showPhoneInfo: StateFlow<Boolean> = _showPhoneInfo.asStateFlow()
+
+    /**
+     * Phone name and battery on the connection tile. Read straight from SharedPreferences,
+     * like [isVibrationEnabled], since the tile uses its own SettingsManager instance.
+     */
+    val isPhoneInfoShown: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_PHONE_INFO, true)
+
     val isOnboardingComplete: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
 
@@ -47,9 +65,17 @@ class SettingsManager(context: Context) {
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
     }
 
+    /**
+     * Read straight from SharedPreferences (shared by every SettingsManager instance), so a
+     * change made from another instance is never missed when picking a notification channel.
+     */
+    val isVibrationEnabled: Boolean
+        get() = prefs.getBoolean(KEY_VIBRATION_ENABLED, true)
+
     fun setVibrationEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_VIBRATION_ENABLED, enabled).apply()
         _vibrationEnabled.value = enabled
+        NotificationChannels.createAll(appContext, vibrate = enabled)
     }
 
     fun setRespectDnd(enabled: Boolean) {
@@ -67,6 +93,36 @@ class SettingsManager(context: Context) {
         _showSilent.value = enabled
     }
 
+    private val _callsOnWatch = MutableStateFlow(prefs.getBoolean(KEY_CALLS_ON_WATCH, true))
+    val callsOnWatch: StateFlow<Boolean> = _callsOnWatch.asStateFlow()
+
+    /**
+     * Answer calls on the watch (see WatchCalls). On by default, so a first pairing sets up
+     * calls too; it only takes effect once the phone permissions are granted.
+     * Read straight from SharedPreferences.
+     */
+    val isCallsOnWatchEnabled: Boolean
+        get() = prefs.getBoolean(KEY_CALLS_ON_WATCH, true)
+
+    /** The phone permissions for calls were asked for at startup once already (don't nag). */
+    val callPermissionsAsked: Boolean
+        get() = prefs.getBoolean(KEY_CALL_PERMISSIONS_ASKED, false)
+
+    fun markCallPermissionsAsked() {
+        prefs.edit().putBoolean(KEY_CALL_PERMISSIONS_ASKED, true).apply()
+    }
+
+    fun setCallsOnWatch(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CALLS_ON_WATCH, enabled).apply()
+        _callsOnWatch.value = enabled
+    }
+
+    fun setShowPhoneInfo(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SHOW_PHONE_INFO, enabled).apply()
+        _showPhoneInfo.value = enabled
+        ConnectionTileService.requestUpdate(appContext)
+    }
+
     /**
      * Check if a given ANCS category is enabled for forwarding.
      * All categories are enabled by default.
@@ -77,6 +133,28 @@ class SettingsManager(context: Context) {
 
     fun setCategoryEnabled(categoryId: Byte, enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CATEGORY_PREFIX + categoryId, enabled).apply()
+    }
+
+    /** iPhone apps (bundle IDs) that have sent at least one notification, for the per-app filter. */
+    fun getSeenApps(): List<String> =
+        prefs.getStringSet(KEY_SEEN_APPS, emptySet()).orEmpty().sorted()
+
+    fun recordSeenApp(bundleId: String) {
+        val seen = prefs.getStringSet(KEY_SEEN_APPS, emptySet()).orEmpty()
+        if (bundleId in seen) return
+        // Never mutate the set returned by getStringSet
+        prefs.edit().putStringSet(KEY_SEEN_APPS, seen + bundleId).apply()
+    }
+
+    /**
+     * Check if notifications from a given iPhone app are forwarded.
+     * Every app is enabled until the user turns it off.
+     */
+    fun isAppEnabled(bundleId: String): Boolean =
+        prefs.getBoolean(KEY_APP_PREFIX + bundleId, true)
+
+    fun setAppEnabled(bundleId: String, enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_APP_PREFIX + bundleId, enabled).apply()
     }
 
     /**

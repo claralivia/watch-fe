@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- BLE permissions -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -8,6 +9,14 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- No network, no self-install: the app reads every iPhone notification, so nothing may
+         leave the watch and only an APK built and installed by us (adb) can replace it.
+         tools:node="remove" also strips these if a library manifest tries to add them. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
 
     <!-- Notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -18,6 +27,13 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <!-- Answer calls on the watch through its own phone app (Settings → Answer calls on watch) -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+
+    <!-- Restart the bridge after a reboot or app update -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Declare BLE feature -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
@@ -44,15 +60,31 @@
             </intent-filter>
         </activity>
 
+        <!-- Second launcher icon, "Music Control": opens straight into the media controls -->
         <activity
-            android:name=".ui.NotificationPopupActivity"
-            android:exported="false"
-            android:taskAffinity=""
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:launchMode="singleInstance" />
+            android:name=".ui.MediaActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_media"
+            android:label="@string/media_app_name"
+            android:taskAffinity="com.watchbridge.media">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Third launcher icon, "Camera Remote": shutter button for the iPhone Camera app -->
+        <activity
+            android:name=".ui.CameraRemoteActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_camera"
+            android:label="@string/camera_app_name"
+            android:taskAffinity="com.watchbridge.camera">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".ui.IncomingCallActivity"
@@ -77,6 +109,59 @@
             android:name=".service.WatchBridgeService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <receiver
+            android:name=".service.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Buttons on the now playing notification -->
+        <receiver
+            android:name=".ams.MediaActionReceiver"
+            android:exported="false" />
+
+        <!-- Connection status tile -->
+        <service
+            android:name=".tile.ConnectionTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_bluetooth"
+            android:label="@string/tile_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_launcher" />
+        </service>
+
+        <!-- Now playing tile with previous / play-pause / next -->
+        <service
+            android:name=".tile.MediaTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_music_note"
+            android:label="@string/media_tile_label"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_launcher_media" />
+        </service>
+
+        <!-- Launched by the tile's Reconnect chip; tiles can only start activities -->
+        <activity
+            android:name=".tile.ReconnectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 
 </manifest>

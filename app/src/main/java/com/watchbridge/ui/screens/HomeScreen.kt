@@ -22,12 +22,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -38,6 +41,8 @@ import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.watchbridge.R
+import com.watchbridge.ams.AmsMediaManager
+import com.watchbridge.ble.BondManager
 import com.watchbridge.ble.ConnectionStateMachine
 import com.watchbridge.service.WatchBridgeService
 import com.watchbridge.ui.components.WatchBridgeScaffold
@@ -46,15 +51,21 @@ import com.watchbridge.ui.theme.StatusConnecting
 import com.watchbridge.ui.theme.StatusDisconnected
 import com.watchbridge.ui.theme.StatusIdle
 import com.watchbridge.ui.theme.SurfaceCard
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
 fun HomeScreen(
     onNavigateToPairing: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToMedia: () -> Unit,
+    onReconnect: () -> Unit,
+    onTurnOnBluetooth: () -> Unit,
     onDisconnect: () -> Unit
 ) {
     val sm = WatchBridgeService.stateMachine
     val session = WatchBridgeService.sessionManager
+    val noMedia = remember { MutableStateFlow(AmsMediaManager.MediaState()) }
+    val media by (WatchBridgeService.mediaManager?.state ?: noMedia).collectAsState()
 
     val smState by (sm?.state
         ?: kotlinx.coroutines.flow.MutableStateFlow(ConnectionStateMachine.State.IDLE))
@@ -89,7 +100,42 @@ fun HomeScreen(
             // Action button
             item {
                 Spacer(Modifier.height(8.dp))
-                ActionChip(smState = smState, onNavigateToPairing = onNavigateToPairing, onDisconnect = onDisconnect)
+                ActionChip(
+                    smState = smState,
+                    onNavigateToPairing = onNavigateToPairing,
+                    onReconnect = onReconnect,
+                    onTurnOnBluetooth = onTurnOnBluetooth,
+                    onDisconnect = onDisconnect
+                )
+            }
+
+            // iPhone media controls
+            item {
+                Spacer(Modifier.height(4.dp))
+                Chip(
+                    onClick = onNavigateToMedia,
+                    label = { Text("Now Playing") },
+                    secondaryLabel = {
+                        Text(
+                            text = when {
+                                media.title.isNotEmpty() -> media.title
+                                media.hasPlayer -> media.playerName
+                                else -> "Control phone music"
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    icon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_music_note),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             // Settings chip
@@ -124,7 +170,9 @@ private fun StatusCard(smState: ConnectionStateMachine.State, activeCount: Int) 
         ConnectionStateMachine.State.DISCONNECTED -> Triple("Disconnected", StatusDisconnected, false)
         ConnectionStateMachine.State.WAITING_TO_RECONNECT -> Triple("Reconnecting soon...", Color(0xFFFFB74D), true)
         ConnectionStateMachine.State.RECONNECTING -> Triple("Reconnecting...", StatusConnecting, true)
-        ConnectionStateMachine.State.FAILED -> Triple("Connection Failed", StatusDisconnected, false)
+        ConnectionStateMachine.State.WAITING_FOR_PHONE -> Triple("Waiting for phone", Color(0xFFFFB74D), true)
+        ConnectionStateMachine.State.BLUETOOTH_OFF -> Triple("Bluetooth Off", StatusDisconnected, false)
+        ConnectionStateMachine.State.FAILED -> Triple("Not Paired", StatusDisconnected, false)
     }
 
     val dotAlpha = if (isPulsing) {
@@ -189,14 +237,34 @@ private fun StatusCard(smState: ConnectionStateMachine.State, activeCount: Int) 
 private fun ActionChip(
     smState: ConnectionStateMachine.State,
     onNavigateToPairing: () -> Unit,
+    onReconnect: () -> Unit,
+    onTurnOnBluetooth: () -> Unit,
     onDisconnect: () -> Unit
 ) {
     when (smState) {
+        ConnectionStateMachine.State.BLUETOOTH_OFF -> {
+            Chip(
+                onClick = onTurnOnBluetooth,
+                label = { Text("Turn on Bluetooth") },
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_bluetooth),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                colors = ChipDefaults.primaryChipColors(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         ConnectionStateMachine.State.IDLE,
         ConnectionStateMachine.State.FAILED -> {
+            // A phone paired before is reconnected directly; pairing is only for a first phone
+            val context = LocalContext.current
+            val paired = remember(smState) { BondManager(context).hasPairedPhone() }
             Chip(
-                onClick = onNavigateToPairing,
-                label = { Text("Connect") },
+                onClick = if (paired) onReconnect else onNavigateToPairing,
+                label = { Text(if (paired) "Reconnect" else "Connect") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth),
@@ -223,10 +291,12 @@ private fun ActionChip(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        ConnectionStateMachine.State.DISCONNECTED -> {
+        ConnectionStateMachine.State.DISCONNECTED,
+        ConnectionStateMachine.State.WAITING_TO_RECONNECT,
+        ConnectionStateMachine.State.WAITING_FOR_PHONE -> {
             Chip(
-                onClick = onNavigateToPairing,
-                label = { Text("Reconnect") },
+                onClick = onReconnect,
+                label = { Text("Reconnect now") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth),

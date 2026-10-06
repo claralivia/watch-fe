@@ -1,10 +1,13 @@
 package com.watchbridge
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,10 +20,13 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.watchbridge.ble.BleScanner
+import com.watchbridge.ble.BondManager
+import com.watchbridge.call.WatchCalls
 import com.watchbridge.ble.ConnectionStateMachine
 import com.watchbridge.service.WatchBridgeService
 import com.watchbridge.settings.SettingsManager
 import com.watchbridge.ui.screens.HomeScreen
+import com.watchbridge.ui.screens.NowPlayingScreen
 import com.watchbridge.ui.screens.OnboardingScreen
 import com.watchbridge.ui.screens.PairingScreen
 import com.watchbridge.ui.screens.SettingsScreen
@@ -38,8 +44,9 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        permissionsGranted = results.values.all { it }
+    ) {
+        // Only the required ones decide; the call permissions are optional
+        permissionsGranted = requiredPermissions().all { isGranted(it) }
         if (permissionsGranted) {
             startBridgeService()
         }
@@ -81,6 +88,27 @@ class MainActivity : ComponentActivity() {
                             onNavigateToSettings = {
                                 navController.navigate("settings")
                             },
+                            onNavigateToMedia = {
+                                navController.navigate("media")
+                            },
+                            onReconnect = {
+                                val sm = WatchBridgeService.stateMachine
+                                val reconnecting = if (sm != null) {
+                                    sm.autoConnectToBonded()
+                                } else if (BondManager(this@MainActivity).hasPairedPhone()) {
+                                    // Service not running: start it, it reconnects to the paired phone
+                                    startForegroundService(
+                                        Intent(this@MainActivity, WatchBridgeService::class.java)
+                                            .setAction(WatchBridgeService.ACTION_CONNECT_BONDED)
+                                    )
+                                    true
+                                } else {
+                                    false
+                                }
+                                // Only a watch that never paired a phone goes to pairing
+                                if (!reconnecting) navController.navigate("pairing")
+                            },
+                            onTurnOnBluetooth = { turnOnBluetooth() },
                             onDisconnect = {
                                 WatchBridgeService.stateMachine?.disconnect()
                             }
@@ -110,6 +138,9 @@ class MainActivity : ComponentActivity() {
                         val settings = WatchBridgeService.settingsManager ?: localSettings
                         SettingsScreen(settings = settings)
                     }
+                    composable("media") {
+                        NowPlayingScreen(media = WatchBridgeService.mediaManager)
+                    }
                 }
             }
         }
@@ -125,7 +156,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkPermissions() {
+    private fun requiredPermissions(): List<String> {
         val required = mutableListOf(
             Manifest.permission.BLUETOOTH_SCAN,
             Manifest.permission.BLUETOOTH_CONNECT,
@@ -136,23 +167,41 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             required.add(Manifest.permission.POST_NOTIFICATIONS)
         }
+        return required
+    }
 
-        val missing = required.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun checkPermissions() {
+        val missingRequired = requiredPermissions().filterNot { isGranted(it) }
+        // "Answer calls on watch" is on by default, so ask for its permissions once, up front,
+        // together with Bluetooth's instead of making the user find the setting later. Without
+        // them the bridge still runs (calls are answered on the phone); the setting asks again.
+        val missingCall = if (localSettings.isCallsOnWatchEnabled && !localSettings.callPermissionsAsked) {
+            WatchCalls.PERMISSIONS.filterNot { isGranted(it) }
+        } else {
+            emptyList()
         }
 
-        if (missing.isEmpty()) {
+        if (missingRequired.isEmpty() && missingCall.isEmpty()) {
             permissionsGranted = true
             startBridgeService()
         } else {
-            permissionLauncher.launch(missing.toTypedArray())
+            if (missingCall.isNotEmpty()) localSettings.markCallPermissionsAsked()
+            permissionLauncher.launch((missingRequired + missingCall).toTypedArray())
         }
     }
 
     private fun startBridgeService() {
         if (!WatchBridgeService.isRunning && localSettings.isOnboardingComplete) {
-            ensureServiceRunning()
-            WatchBridgeService.stateMachine?.autoConnectToBonded()
+            // The state machine doesn't exist until the service has started, so let the
+            // service connect to the bonded iPhone itself
+            Log.i(TAG, "Starting WatchBridgeService and connecting to bonded iPhone")
+            val intent = Intent(this, WatchBridgeService::class.java).apply {
+                action = WatchBridgeService.ACTION_CONNECT_BONDED
+            }
+            startForegroundService(intent)
         }
     }
 
@@ -173,6 +222,25 @@ class MainActivity : ComponentActivity() {
                 sm.connectTo(device)
             } else {
                 Log.e(TAG, "Service state machine still null after 2s!")
+            }
+        }
+    }
+
+    /** One-tap "Turn on Bluetooth?" dialog, else the Bluetooth (or main) settings screen. */
+    private fun turnOnBluetooth() {
+        val actions = listOf(
+            BluetoothAdapter.ACTION_REQUEST_ENABLE,
+            Settings.ACTION_BLUETOOTH_SETTINGS,
+            Settings.ACTION_SETTINGS
+        )
+        for (action in actions) {
+            try {
+                startActivity(Intent(action))
+                return
+            } catch (e: ActivityNotFoundException) {
+                Log.w(TAG, "No screen for $action")
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Not allowed: $action")
             }
         }
     }

@@ -3,30 +3,39 @@ package com.watchbridge.service
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.IBinder
-import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.watchbridge.MainActivity
 import com.watchbridge.R
 import com.watchbridge.WatchBridgeApp
+import com.watchbridge.ams.AmsMediaManager
+import com.watchbridge.ams.MediaSessionBridge
 import com.watchbridge.ancs.AncsSessionManager
 import com.watchbridge.ble.BleAdvertiser
 import com.watchbridge.ble.BleConnectionManager
 import com.watchbridge.ble.BondManager
 import com.watchbridge.ble.ConnectionStateMachine
 import com.watchbridge.notification.AncsNotificationPipeline
+import com.watchbridge.notification.AppIconResolver
 import com.watchbridge.notification.AppNameResolver
 import com.watchbridge.notification.CallNotificationHandler
 import com.watchbridge.notification.NotificationActionReceiver
 import com.watchbridge.notification.NotificationRenderer
 import com.watchbridge.settings.SettingsManager
+import com.watchbridge.tile.ConnectionTileService
+import com.watchbridge.tile.MediaTileService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -37,7 +46,7 @@ class WatchBridgeService : Service() {
     companion object {
         private const val TAG = "WatchBridgeService"
         private const val NOTIFICATION_ID = 1
-        private const val WAKE_LOCK_TAG = "WatchBridge::BleConnection"
+        private const val BLUETOOTH_OFF_NOTIFICATION_ID = 2
 
         const val ACTION_START = "com.watchbridge.service.START"
         const val ACTION_STOP = "com.watchbridge.service.STOP"
@@ -58,13 +67,26 @@ class WatchBridgeService : Service() {
             private set
         var settingsManager: SettingsManager? = null
             private set
+        var mediaManager: AmsMediaManager? = null
+            private set
         var isRunning: Boolean = false
             private set
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var wakeLock: PowerManager.WakeLock? = null
     private var actionReceiver: NotificationActionReceiver? = null
+    private var mediaSessionBridge: MediaSessionBridge? = null
+
+    /** Pauses reconnecting while the watch's Bluetooth is off, resumes when it's back on. */
+    private val bluetoothStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                BluetoothAdapter.STATE_TURNING_OFF,
+                BluetoothAdapter.STATE_OFF -> stateMachine?.onBluetoothStateChanged(enabled = false)
+                BluetoothAdapter.STATE_ON -> stateMachine?.onBluetoothStateChanged(enabled = true)
+            }
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -79,9 +101,10 @@ class WatchBridgeService : Service() {
         val sessMgr = AncsSessionManager()
         val sm = ConnectionStateMachine(connMgr, bondMgr)
 
-        val renderer = NotificationRenderer(this)
+        val renderer = NotificationRenderer(this, settings)
         val callHandler = CallNotificationHandler(this, renderer)
         val appNameResolver = AppNameResolver(this)
+        val appIconResolver = AppIconResolver(this)
         val pipe = AncsNotificationPipeline(
             context = this,
             connectionManager = connMgr,
@@ -89,7 +112,15 @@ class WatchBridgeService : Service() {
             renderer = renderer,
             callHandler = callHandler,
             appNameResolver = appNameResolver,
+            appIconResolver = appIconResolver,
             settings = settings
+        )
+
+        val media = AmsMediaManager(connMgr)
+        connMgr.setAmsCallbacks(
+            onReady = media::onSubscribed,
+            onRemoteCommands = media::onRemoteCommandsUpdate,
+            onEntityUpdate = media::onEntityUpdate
         )
 
         connMgr.setAncsCallbacks(
@@ -107,7 +138,8 @@ class WatchBridgeService : Service() {
         sm.onDisconnected = {
             pipe.onDisconnected()
             sessMgr.onDisconnected()
-            updateNotification("Reconnecting...")
+            media.reset()
+            updateNotification("Reconectando...")
         }
         sm.onSessionReset = {
             sessMgr.resetSession()
@@ -119,6 +151,7 @@ class WatchBridgeService : Service() {
         bondManager = bondMgr
         pipeline = pipe
         settingsManager = settings
+        mediaManager = media
         advertiser = adv
 
         bondMgr.register()
@@ -126,28 +159,35 @@ class WatchBridgeService : Service() {
         val receiver = NotificationActionReceiver()
         registerReceiver(
             receiver,
-            IntentFilter("com.watchbridge.ACTION_PERFORM"),
+            IntentFilter(NotificationActionReceiver.ACTION_PERFORM),
             RECEIVER_NOT_EXPORTED
         )
         actionReceiver = receiver
 
         pipe.start()
         sm.start()
+        registerReceiver(bluetoothStateReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        // Bluetooth may already be off when the service starts (e.g. at boot)
+        sm.onBluetoothStateChanged(enabled = bondMgr.isBluetoothEnabled())
 
         serviceScope.launch {
             sm.state.collect { state ->
                 val statusText = when (state) {
-                    ConnectionStateMachine.State.IDLE -> "Not connected"
-                    ConnectionStateMachine.State.ADVERTISING -> "Waiting for iPhone..."
-                    ConnectionStateMachine.State.CONNECTING -> "Connecting..."
-                    ConnectionStateMachine.State.CONNECTED -> "Bonding & discovering..."
-                    ConnectionStateMachine.State.READY -> "Connected to iPhone"
-                    ConnectionStateMachine.State.DISCONNECTED -> "Disconnected"
-                    ConnectionStateMachine.State.WAITING_TO_RECONNECT -> "Waiting to reconnect..."
-                    ConnectionStateMachine.State.RECONNECTING -> "Reconnecting..."
-                    ConnectionStateMachine.State.FAILED -> "Connection failed"
+                    ConnectionStateMachine.State.IDLE -> "Desconectado"
+                    ConnectionStateMachine.State.ADVERTISING -> "Aguardando o iPhone..."
+                    ConnectionStateMachine.State.CONNECTING -> "Conectando..."
+                    ConnectionStateMachine.State.CONNECTED -> "Pareando..."
+                    ConnectionStateMachine.State.READY -> "Conectado ao iPhone"
+                    ConnectionStateMachine.State.DISCONNECTED -> "Desconectado"
+                    ConnectionStateMachine.State.WAITING_TO_RECONNECT -> "Aguardando para reconectar..."
+                    ConnectionStateMachine.State.RECONNECTING -> "Reconectando..."
+                    ConnectionStateMachine.State.WAITING_FOR_PHONE -> "iPhone fora de alcance"
+                    ConnectionStateMachine.State.BLUETOOTH_OFF -> "Bluetooth desligado"
+                    ConnectionStateMachine.State.FAILED -> "Não pareado"
                 }
                 updateNotification(statusText)
+                ConnectionTileService.requestUpdate(this@WatchBridgeService)
+                showBluetoothOffAlert(state == ConnectionStateMachine.State.BLUETOOTH_OFF)
 
                 when (state) {
                     ConnectionStateMachine.State.READY ->
@@ -161,11 +201,39 @@ class WatchBridgeService : Service() {
             }
         }
 
+        // The phone's now playing, as a media session the watch's own media controls can use
+        val sessionBridge = MediaSessionBridge(this, media)
+        mediaSessionBridge = sessionBridge
+        serviceScope.launch(Dispatchers.Main) {
+            media.state.collect { sessionBridge.update(it) }
+        }
+
+        // The connection tile shows the iPhone's battery
+        serviceScope.launch {
+            connMgr.phoneBattery.collect { ConnectionTileService.requestUpdate(this@WatchBridgeService) }
+        }
+        serviceScope.launch {
+            connMgr.phoneDeviceName.collect { ConnectionTileService.requestUpdate(this@WatchBridgeService) }
+        }
+
+        // Refresh the media tile when what it shows changes (not on every position tick)
+        serviceScope.launch {
+            media.state
+                .map {
+                    listOf(
+                        it.available, it.playerName, it.title, it.artist, it.isPlaying,
+                        it.supportedCommands, it.volume?.let { volume -> (volume * 100).toInt() }
+                    )
+                }
+                .distinctUntilChanged()
+                .collect { MediaTileService.requestUpdate(this@WatchBridgeService) }
+        }
+
         isRunning = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, buildNotification("Starting..."))
+        startForeground(NOTIFICATION_ID, buildNotification("Iniciando..."))
 
         when (intent?.action) {
             ACTION_CONNECT_BONDED -> {
@@ -188,7 +256,6 @@ class WatchBridgeService : Service() {
             }
         }
 
-        acquireWakeLock()
         return START_STICKY
     }
 
@@ -202,9 +269,14 @@ class WatchBridgeService : Service() {
         try {
             actionReceiver?.let { unregisterReceiver(it) }
         } catch (_: IllegalArgumentException) { }
+        try {
+            unregisterReceiver(bluetoothStateReceiver)
+        } catch (_: IllegalArgumentException) { }
+        showBluetoothOffAlert(false)
 
-        releaseWakeLock()
         serviceScope.cancel()
+        mediaSessionBridge?.release()
+        mediaSessionBridge = null
 
         connectionManager = null
         sessionManager = null
@@ -212,29 +284,39 @@ class WatchBridgeService : Service() {
         bondManager = null
         pipeline = null
         settingsManager = null
+        mediaManager = null
         advertiser = null
         isRunning = false
+        ConnectionTileService.requestUpdate(this)
+        MediaTileService.requestUpdate(this)
 
         super.onDestroy()
     }
 
-    private fun acquireWakeLock() {
-        if (wakeLock == null) {
-            val pm = getSystemService(PowerManager::class.java)
-            wakeLock = pm.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                WAKE_LOCK_TAG
-            ).apply {
-                acquire(10 * 60 * 1000L)
-            }
+    /**
+     * A notification while the watch's Bluetooth is off, since nothing arrives from the
+     * iPhone meanwhile. Posted once per time Bluetooth goes off; removed when it's back on.
+     */
+    private fun showBluetoothOffAlert(show: Boolean) {
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        if (!show) {
+            nm.cancel(BLUETOOTH_OFF_NOTIFICATION_ID)
+            return
         }
-    }
 
-    private fun releaseWakeLock() {
-        wakeLock?.let {
-            if (it.isHeld) it.release()
-        }
-        wakeLock = null
+        val openApp = PendingIntent.getActivity(
+            this, BLUETOOTH_OFF_NOTIFICATION_ID, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, WatchBridgeApp.CONNECTION_ALERTS_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_bluetooth_disabled)
+            .setContentTitle("Bluetooth desligado")
+            .setContentText("Turn on Bluetooth to get your phone's notifications")
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        nm.notify(BLUETOOTH_OFF_NOTIFICATION_ID, notification)
     }
 
     private fun updateNotification(statusText: String) {
