@@ -90,7 +90,7 @@ switch ($Comando) {
     'bateria-zerar' {
         ExigirRelogio
         Adb shell dumpsys batterystats --reset
-        $nivel = (& $Adb shell dumpsys battery | Select-String 'level').ToString().Trim()
+        $nivel = (& $Adb shell dumpsys battery | Select-String '^\s*level:' | Select-Object -First 1).Line.Trim()
         Write-Host "Estatísticas zeradas em $(Get-Date -Format 'dd/MM HH:mm'). Bateria: $nivel" -ForegroundColor Green
         Write-Host 'Desconecte o relógio do carregador e use normalmente. Rode "bateria-relatorio" depois de ~24 h.'
     }
