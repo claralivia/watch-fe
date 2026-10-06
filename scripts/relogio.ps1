@@ -46,11 +46,16 @@ function Adb {
     if ($LASTEXITCODE -ne 0) { throw "adb $($args -join ' ') falhou" }
 }
 
+# The same watch can show up twice (by IP and by mDNS name), which makes plain "adb install"
+# fail with "more than one device": pin every later adb call to one serial, preferring the IP.
 function ExigirRelogio {
-    $dispositivos = & $Adb devices | Select-String -Pattern '\tdevice$'
-    if (-not $dispositivos) {
+    $seriais = & $Adb devices | Select-String -Pattern '^(\S+)\tdevice$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+    if (-not $seriais) {
         throw 'Nenhum relógio conectado. Rode "parear" e depois "conectar <ip:porta>" (veja o README).'
     }
+    $serial = ($seriais | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+:\d+$' } | Select-Object -First 1)
+    if (-not $serial) { $serial = $seriais | Select-Object -First 1 }
+    $env:ANDROID_SERIAL = $serial
 }
 
 switch ($Comando) {
