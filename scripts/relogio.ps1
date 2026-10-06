@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Compila, instala e mede a bateria do app de notificações no Galaxy Watch, usando o kit
   portátil em C:\Users\User\android-build-tools (sem Android Studio).
