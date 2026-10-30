@@ -39,7 +39,8 @@ object AncsActionHandler {
         requestDate: Boolean = true,
         requestAppIdentifier: Boolean = true,
         requestActionLabels: Boolean = true,
-        maxLength: Int = AncsConstants.MAX_ATTRIBUTE_LENGTH
+        maxLength: Int = AncsConstants.MAX_ATTRIBUTE_LENGTH,
+        maxMessageLength: Int = AncsConstants.MAX_MESSAGE_LENGTH
     ): ByteArray {
         val attrs = mutableListOf<ByteArray>()
 
@@ -49,16 +50,16 @@ object AncsActionHandler {
         }
 
         // Attributes with max length
-        fun addWithLength(attrId: Byte) {
+        fun addWithLength(attrId: Byte, length: Int = maxLength) {
             val buf = ByteBuffer.allocate(3).order(ByteOrder.LITTLE_ENDIAN)
             buf.put(attrId)
-            buf.putShort(maxLength.toShort())
+            buf.putShort(length.toShort())
             attrs.add(buf.array())
         }
 
         if (requestTitle) addWithLength(AncsConstants.ATTR_TITLE)
         if (requestSubtitle) addWithLength(AncsConstants.ATTR_SUBTITLE)
-        if (requestMessage) addWithLength(AncsConstants.ATTR_MESSAGE)
+        if (requestMessage) addWithLength(AncsConstants.ATTR_MESSAGE, maxMessageLength)
         if (requestDate) attrs.add(byteArrayOf(AncsConstants.ATTR_DATE))
         if (requestActionLabels) {
             attrs.add(byteArrayOf(AncsConstants.ATTR_POSITIVE_ACTION_LABEL))

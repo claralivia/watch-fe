@@ -57,19 +57,19 @@ object AncsConstants {
     const val CATEGORY_ACTIVE_CALL: Byte = 12 // Undocumented, iOS 13+
 
     fun categoryName(id: Byte): String = when (id) {
-        CATEGORY_OTHER -> "Other"
-        CATEGORY_INCOMING_CALL -> "Incoming Call"
-        CATEGORY_MISSED_CALL -> "Missed Call"
-        CATEGORY_VOICEMAIL -> "Voicemail"
+        CATEGORY_OTHER -> "Outros"
+        CATEGORY_INCOMING_CALL -> "Chamada recebida"
+        CATEGORY_MISSED_CALL -> "Chamada perdida"
+        CATEGORY_VOICEMAIL -> "Correio de voz"
         CATEGORY_SOCIAL -> "Social"
-        CATEGORY_SCHEDULE -> "Schedule"
-        CATEGORY_EMAIL -> "Email"
-        CATEGORY_NEWS -> "News"
-        CATEGORY_HEALTH_AND_FITNESS -> "Health & Fitness"
-        CATEGORY_BUSINESS_AND_FINANCE -> "Business & Finance"
-        CATEGORY_LOCATION -> "Location"
-        CATEGORY_ENTERTAINMENT -> "Entertainment"
-        CATEGORY_ACTIVE_CALL -> "Active Call"
+        CATEGORY_SCHEDULE -> "Agenda"
+        CATEGORY_EMAIL -> "E-mail"
+        CATEGORY_NEWS -> "Notícias"
+        CATEGORY_HEALTH_AND_FITNESS -> "Saúde e fitness"
+        CATEGORY_BUSINESS_AND_FINANCE -> "Negócios e finanças"
+        CATEGORY_LOCATION -> "Localização"
+        CATEGORY_ENTERTAINMENT -> "Entretenimento"
+        CATEGORY_ACTIVE_CALL -> "Chamada em andamento"
         else -> "Unknown($id)"
     }
 
@@ -95,6 +95,12 @@ object AncsConstants {
     const val ACTION_POSITIVE: Byte = 0
     const val ACTION_NEGATIVE: Byte = 1
 
-    /** Max length to request for string attributes. */
+    /** Max length (in UTF-8 bytes) to request for the title and subtitle. */
     const val MAX_ATTRIBUTE_LENGTH: Int = 256
+
+    /**
+     * Max length for the message body. 256 bytes cut long chats short (accented letters take
+     * 2 bytes, emoji 4), so ask for more; iOS splits the reply across Data Source packets.
+     */
+    const val MAX_MESSAGE_LENGTH: Int = 1024
 }

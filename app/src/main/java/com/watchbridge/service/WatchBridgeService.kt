@@ -311,7 +311,7 @@ class WatchBridgeService : Service() {
         val notification = NotificationCompat.Builder(this, WatchBridgeApp.CONNECTION_ALERTS_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bluetooth_disabled)
             .setContentTitle("Bluetooth desligado")
-            .setContentText("Turn on Bluetooth to get your phone's notifications")
+            .setContentText("Ligue o Bluetooth para receber as notificações do iPhone")
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
@@ -325,7 +325,7 @@ class WatchBridgeService : Service() {
         nm.notify(NOTIFICATION_ID, notification)
     }
 
-    private fun buildNotification(statusText: String = "Active"): Notification {
+    private fun buildNotification(statusText: String = "Ativo"): Notification {
         val launchIntent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             this, 0, launchIntent,
@@ -345,7 +345,7 @@ class WatchBridgeService : Service() {
             .setContentText(statusText)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentIntent(pendingIntent)
-            .addAction(R.drawable.ic_launcher, "Stop", stopPendingIntent)
+            .addAction(R.drawable.ic_launcher, "Parar", stopPendingIntent)
             .setOngoing(true)
             .setSilent(true)
             .build()

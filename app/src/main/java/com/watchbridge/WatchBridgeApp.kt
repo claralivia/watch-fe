@@ -26,25 +26,25 @@ class WatchBridgeApp : Application() {
             getString(R.string.notification_channel_service),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Keeps BLE connection alive"
+            description = "Mantém a conexão Bluetooth com o iPhone"
             setShowBadge(false)
         }
 
         val alerts = NotificationChannel(
             CONNECTION_ALERTS_CHANNEL_ID,
-            "Connection alerts",
+            "Alertas de conexão",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Problems that stop phone notifications, like Bluetooth being off"
+            description = "Problemas que impedem as notificações, como o Bluetooth desligado"
             setShowBadge(false)
         }
 
         val media = NotificationChannel(
             MEDIA_CHANNEL_ID,
-            "Now playing",
+            "Tocando agora",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Music playing on your phone, with playback controls"
+            description = "Música tocando no iPhone, com controles"
             setShowBadge(false)
         }
 

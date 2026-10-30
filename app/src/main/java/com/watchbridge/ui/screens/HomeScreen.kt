@@ -114,13 +114,13 @@ fun HomeScreen(
                 Spacer(Modifier.height(4.dp))
                 Chip(
                     onClick = onNavigateToMedia,
-                    label = { Text("Now Playing") },
+                    label = { Text("Tocando agora") },
                     secondaryLabel = {
                         Text(
                             text = when {
                                 media.title.isNotEmpty() -> media.title
                                 media.hasPlayer -> media.playerName
-                                else -> "Control phone music"
+                                else -> "Controlar a música do iPhone"
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -143,7 +143,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(4.dp))
                 Chip(
                     onClick = onNavigateToSettings,
-                    label = { Text("Settings") },
+                    label = { Text("Configurações") },
                     icon = {
                         Icon(
                             painter = painterResource(R.drawable.ic_settings),
@@ -162,17 +162,17 @@ fun HomeScreen(
 @Composable
 private fun StatusCard(smState: ConnectionStateMachine.State, activeCount: Int) {
     val (statusText, statusColor, isPulsing) = when (smState) {
-        ConnectionStateMachine.State.IDLE -> Triple("Not Connected", StatusIdle, false)
-        ConnectionStateMachine.State.ADVERTISING -> Triple("Advertising...", StatusConnecting, true)
-        ConnectionStateMachine.State.CONNECTING -> Triple("Connecting...", StatusConnecting, true)
-        ConnectionStateMachine.State.CONNECTED -> Triple("Discovering...", StatusConnecting, true)
-        ConnectionStateMachine.State.READY -> Triple("Connected", StatusConnected, false)
-        ConnectionStateMachine.State.DISCONNECTED -> Triple("Disconnected", StatusDisconnected, false)
-        ConnectionStateMachine.State.WAITING_TO_RECONNECT -> Triple("Reconnecting soon...", Color(0xFFFFB74D), true)
-        ConnectionStateMachine.State.RECONNECTING -> Triple("Reconnecting...", StatusConnecting, true)
-        ConnectionStateMachine.State.WAITING_FOR_PHONE -> Triple("Waiting for phone", Color(0xFFFFB74D), true)
-        ConnectionStateMachine.State.BLUETOOTH_OFF -> Triple("Bluetooth Off", StatusDisconnected, false)
-        ConnectionStateMachine.State.FAILED -> Triple("Not Paired", StatusDisconnected, false)
+        ConnectionStateMachine.State.IDLE -> Triple("Desconectado", StatusIdle, false)
+        ConnectionStateMachine.State.ADVERTISING -> Triple("Visível para o iPhone...", StatusConnecting, true)
+        ConnectionStateMachine.State.CONNECTING -> Triple("Conectando...", StatusConnecting, true)
+        ConnectionStateMachine.State.CONNECTED -> Triple("Pareando...", StatusConnecting, true)
+        ConnectionStateMachine.State.READY -> Triple("Conectado", StatusConnected, false)
+        ConnectionStateMachine.State.DISCONNECTED -> Triple("Desconectado", StatusDisconnected, false)
+        ConnectionStateMachine.State.WAITING_TO_RECONNECT -> Triple("Reconectando em breve...", Color(0xFFFFB74D), true)
+        ConnectionStateMachine.State.RECONNECTING -> Triple("Reconectando...", StatusConnecting, true)
+        ConnectionStateMachine.State.WAITING_FOR_PHONE -> Triple("Aguardando o iPhone", Color(0xFFFFB74D), true)
+        ConnectionStateMachine.State.BLUETOOTH_OFF -> Triple("Bluetooth desligado", StatusDisconnected, false)
+        ConnectionStateMachine.State.FAILED -> Triple("Não pareado", StatusDisconnected, false)
     }
 
     val dotAlpha = if (isPulsing) {
@@ -224,7 +224,7 @@ private fun StatusCard(smState: ConnectionStateMachine.State, activeCount: Int) 
                 text = if (activeCount > 0)
                     "$activeCount active notification${if (activeCount != 1) "s" else ""}"
                 else
-                    "No notifications",
+                    "Sem notificações",
                 style = MaterialTheme.typography.caption3,
                 color = MaterialTheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -245,7 +245,7 @@ private fun ActionChip(
         ConnectionStateMachine.State.BLUETOOTH_OFF -> {
             Chip(
                 onClick = onTurnOnBluetooth,
-                label = { Text("Turn on Bluetooth") },
+                label = { Text("Ligar o Bluetooth") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth),
@@ -264,7 +264,7 @@ private fun ActionChip(
             val paired = remember(smState) { BondManager(context).hasPairedPhone() }
             Chip(
                 onClick = if (paired) onReconnect else onNavigateToPairing,
-                label = { Text(if (paired) "Reconnect" else "Connect") },
+                label = { Text(if (paired) "Reconectar" else "Conectar") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth),
@@ -279,7 +279,7 @@ private fun ActionChip(
         ConnectionStateMachine.State.READY -> {
             Chip(
                 onClick = onDisconnect,
-                label = { Text("Disconnect") },
+                label = { Text("Desconectar") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth_disabled),
@@ -296,7 +296,7 @@ private fun ActionChip(
         ConnectionStateMachine.State.WAITING_FOR_PHONE -> {
             Chip(
                 onClick = onReconnect,
-                label = { Text("Reconnect now") },
+                label = { Text("Reconectar agora") },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_bluetooth),
@@ -310,7 +310,7 @@ private fun ActionChip(
         }
         else -> {
             Text(
-                text = "Please wait...",
+                text = "Aguarde...",
                 style = MaterialTheme.typography.caption2,
                 color = MaterialTheme.colors.onSurfaceVariant,
                 textAlign = TextAlign.Center

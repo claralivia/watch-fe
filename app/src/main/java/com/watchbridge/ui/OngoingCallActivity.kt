@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 class OngoingCallActivity : ComponentActivity() {
 
     private var callUid: Int = -1
-    private var callerName: String = "Active Call"
+    private var callerName: String = "Chamada em andamento"
 
     private val callDismissedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -73,7 +73,7 @@ class OngoingCallActivity : ComponentActivity() {
 
     private fun readExtras(intent: Intent) {
         callUid = intent.getIntExtra("call_uid", -1)
-        callerName = intent.getStringExtra("caller_name") ?: "Active Call"
+        callerName = intent.getStringExtra("caller_name") ?: "Chamada em andamento"
     }
 
     private fun performAction(actionId: Byte) {
@@ -146,7 +146,7 @@ private fun OngoingCallScreen(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_call_decline),
-                    contentDescription = "Hang Up",
+                    contentDescription = "Desligar",
                     modifier = Modifier.size(24.dp)
                 )
             }

@@ -51,7 +51,7 @@ class CallNotificationHandler(
         event: AncsNotificationEvent,
         attrs: AncsAttributeParser.NotificationAttributes?
     ) {
-        val callerName = attrs?.title ?: "Unknown Caller"
+        val callerName = attrs?.title ?: "Número desconhecido"
 
         if (WatchCalls.isEnabled(context)) {
             handOverToWatchPhoneApp(event, callerName)
@@ -115,17 +115,17 @@ class CallNotificationHandler(
     private fun showCallNotificationFallback(event: AncsNotificationEvent, callerName: String) {
         val builder = NotificationCompat.Builder(context, NotificationChannels.CHANNEL_INCOMING_CALL)
             .setSmallIcon(R.drawable.ic_notif_call)
-            .setContentTitle("Incoming call")
+            .setContentTitle("Chamada recebida")
             .setContentText(callerName)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .addAction(
-                R.drawable.ic_call_accept, "Answer on phone",
+                R.drawable.ic_call_accept, "Atender no iPhone",
                 createCallActionIntent(event.notificationUid, AncsConstants.ACTION_POSITIVE)
             )
             .addAction(
-                R.drawable.ic_call_decline, "Decline",
+                R.drawable.ic_call_decline, "Recusar",
                 createCallActionIntent(event.notificationUid, AncsConstants.ACTION_NEGATIVE)
             )
         notificationManager.notify(INCOMING_CALL_NOTIF_ID, builder.build())
@@ -150,7 +150,7 @@ class CallNotificationHandler(
         }
         notificationRenderer.wakeScreen()
 
-        val callerName = attrs?.title ?: "Active Call"
+        val callerName = attrs?.title ?: "Chamada em andamento"
 
         val caller = Person.Builder()
             .setName(callerName)

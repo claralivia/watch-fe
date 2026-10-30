@@ -36,7 +36,7 @@ import com.watchbridge.ui.theme.WatchBridgeTheme
 class IncomingCallActivity : ComponentActivity() {
 
     private var callUid: Int = -1
-    private var callerName: String = "Unknown Caller"
+    private var callerName: String = "Número desconhecido"
 
     private val callDismissedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -83,7 +83,7 @@ class IncomingCallActivity : ComponentActivity() {
 
     private fun readExtras(intent: Intent) {
         callUid = intent.getIntExtra("call_uid", -1)
-        callerName = intent.getStringExtra("caller_name") ?: "Unknown Caller"
+        callerName = intent.getStringExtra("caller_name") ?: "Número desconhecido"
     }
 
     private fun performAction(actionId: Byte) {
@@ -124,7 +124,7 @@ private fun IncomingCallScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Incoming Call",
+                text = "Chamada recebida",
                 style = MaterialTheme.typography.caption1,
                 color = MaterialTheme.colors.onSurfaceVariant
             )
@@ -158,7 +158,7 @@ private fun IncomingCallScreen(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_call_decline),
-                        contentDescription = "Decline",
+                        contentDescription = "Recusar",
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -172,7 +172,7 @@ private fun IncomingCallScreen(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_call_accept),
-                        contentDescription = "Accept",
+                        contentDescription = "Atender",
                         modifier = Modifier.size(24.dp)
                     )
                 }

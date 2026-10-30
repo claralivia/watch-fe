@@ -51,7 +51,7 @@ fun OnboardingScreen(
 
             item {
                 Text(
-                    text = "Phone notifications\non your Galaxy Watch",
+                    text = "Notificações do iPhone\nno seu Galaxy Watch",
                     style = MaterialTheme.typography.body2,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -62,7 +62,7 @@ fun OnboardingScreen(
             item {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Setup Steps",
+                    text = "Como configurar",
                     style = MaterialTheme.typography.caption1,
                     color = MaterialTheme.colors.primary,
                     modifier = Modifier.padding(bottom = 4.dp)
@@ -70,10 +70,10 @@ fun OnboardingScreen(
             }
 
             val steps = listOf(
-                "1" to "Grant Bluetooth permissions when prompted",
-                "2" to "Tap 'Connect' and select your phone from the scan list",
-                "3" to "Accept the pairing request on your phone",
-                "4" to "Notifications will appear on your watch automatically"
+                "1" to "Aceite as permissões quando o relógio pedir",
+                "2" to "Toque em 'Iniciar pareamento' e escolha WatchBridge no Bluetooth do iPhone",
+                "3" to "Aceite o pareamento e permita compartilhar as notificações",
+                "4" to "As notificações aparecem no relógio sozinhas"
             )
 
             for ((num, text) in steps) {
@@ -113,7 +113,7 @@ fun OnboardingScreen(
                     onClick = { },
                     label = {
                         Text(
-                            text = "Keep your phone's Bluetooth on and nearby for a stable connection",
+                            text = "Mantenha o Bluetooth do iPhone ligado e o iPhone por perto",
                             style = MaterialTheme.typography.caption3,
                             color = Color(0xFFFFB74D),
                             maxLines = 3
@@ -130,7 +130,7 @@ fun OnboardingScreen(
                     onClick = onComplete,
                     label = {
                         Text(
-                            text = "Get Started",
+                            text = "Começar",
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )

@@ -109,7 +109,7 @@ class MediaTileService : TileService() {
             .setPrimaryLabelTextContent(
                 text(
                     // Without a track the player's name moves down into the title
-                    if (state.title.isNotEmpty()) state.playerName.ifEmpty { "Music Control" } else "Music Control",
+                    if (state.title.isNotEmpty()) state.playerName.ifEmpty { "Controle de música" } else "Controle de música",
                     Typography.TYPOGRAPHY_CAPTION1,
                     COLOR_PRIMARY
                 )
@@ -156,20 +156,20 @@ class MediaTileService : TileService() {
         val buttons = LayoutElementBuilders.Row.Builder()
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         if (supported(AmsConstants.COMMAND_PREVIOUS_TRACK)) {
-            buttons.addContent(button(ID_PREVIOUS, ICON_PREVIOUS, "Previous", primary = false))
+            buttons.addContent(button(ID_PREVIOUS, ICON_PREVIOUS, "Anterior", primary = false))
             buttons.addContent(horizontalSpace(8f))
         }
         buttons.addContent(
             button(
                 ID_PLAY_PAUSE,
                 if (state.isPlaying) ICON_PAUSE else ICON_PLAY,
-                if (state.isPlaying) "Pause" else "Play",
+                if (state.isPlaying) "Pausar" else "Tocar",
                 primary = true
             )
         )
         if (supported(AmsConstants.COMMAND_NEXT_TRACK)) {
             buttons.addContent(horizontalSpace(8f))
-            buttons.addContent(button(ID_NEXT, ICON_NEXT, "Next", primary = false))
+            buttons.addContent(button(ID_NEXT, ICON_NEXT, "Próxima", primary = false))
         }
 
         return LayoutElementBuilders.Column.Builder()
@@ -200,7 +200,7 @@ class MediaTileService : TileService() {
         val row = LayoutElementBuilders.Row.Builder()
             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
         if (supported(AmsConstants.COMMAND_VOLUME_DOWN)) {
-            row.addContent(smallButton(ID_VOLUME_DOWN, ICON_VOLUME_DOWN, "Volume down"))
+            row.addContent(smallButton(ID_VOLUME_DOWN, ICON_VOLUME_DOWN, "Diminuir volume"))
         }
         row.addContent(horizontalSpace(8f))
         row.addContent(
@@ -212,7 +212,7 @@ class MediaTileService : TileService() {
         )
         row.addContent(horizontalSpace(8f))
         if (supported(AmsConstants.COMMAND_VOLUME_UP)) {
-            row.addContent(smallButton(ID_VOLUME_UP, ICON_VOLUME_UP, "Volume up"))
+            row.addContent(smallButton(ID_VOLUME_UP, ICON_VOLUME_UP, "Aumentar volume"))
         }
         return row.build()
     }
@@ -225,14 +225,14 @@ class MediaTileService : TileService() {
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(openApp).build())
             .addContent(
                 text(
-                    if (state.available) "Nothing playing" else "Not connected",
+                    if (state.available) "Nada tocando" else "Desconectado",
                     Typography.TYPOGRAPHY_TITLE3,
                     COLOR_TEXT
                 )
             )
             .addContent(
                 text(
-                    if (state.available) "Start music on your phone" else "Open WatchBridge to connect",
+                    if (state.available) "Toque uma música no iPhone" else "Abra o WatchBridge para conectar",
                     Typography.TYPOGRAPHY_CAPTION2,
                     COLOR_DETAIL
                 )

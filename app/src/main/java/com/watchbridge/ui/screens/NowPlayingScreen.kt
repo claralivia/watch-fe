@@ -109,12 +109,12 @@ fun NowPlayingScreen(media: AmsMediaManager?) {
 
             when {
                 !state.available -> EmptyState(
-                    title = "Media unavailable",
-                    detail = "Connect to your phone first"
+                    title = "Mídia indisponível",
+                    detail = "Conecte ao iPhone primeiro"
                 )
                 !state.hasPlayer -> EmptyState(
-                    title = "Nothing playing",
-                    detail = "Start music on your phone"
+                    title = "Nada tocando",
+                    detail = "Toque uma música no iPhone"
                 )
                 else -> PlayerControls(state = state, media = media)
             }
@@ -171,7 +171,7 @@ private fun PlayerControls(state: AmsMediaManager.MediaState, media: AmsMediaMan
         ) {
             MediaButton(
                 icon = R.drawable.ic_skip_previous,
-                description = "Previous",
+                description = "Anterior",
                 size = 40.dp,
                 primary = false,
                 enabled = supported(AmsConstants.COMMAND_PREVIOUS_TRACK),
@@ -179,7 +179,7 @@ private fun PlayerControls(state: AmsMediaManager.MediaState, media: AmsMediaMan
             )
             MediaButton(
                 icon = if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-                description = if (state.isPlaying) "Pause" else "Play",
+                description = if (state.isPlaying) "Pausar" else "Tocar",
                 size = ButtonDefaults.DefaultButtonSize,
                 primary = true,
                 enabled = true,
@@ -187,7 +187,7 @@ private fun PlayerControls(state: AmsMediaManager.MediaState, media: AmsMediaMan
             )
             MediaButton(
                 icon = R.drawable.ic_skip_next,
-                description = "Next",
+                description = "Próxima",
                 size = 40.dp,
                 primary = false,
                 enabled = supported(AmsConstants.COMMAND_NEXT_TRACK),
@@ -204,7 +204,7 @@ private fun PlayerControls(state: AmsMediaManager.MediaState, media: AmsMediaMan
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_volume_down),
-                    contentDescription = "Volume down",
+                    contentDescription = "Diminuir volume",
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -222,7 +222,7 @@ private fun PlayerControls(state: AmsMediaManager.MediaState, media: AmsMediaMan
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_volume_up),
-                    contentDescription = "Volume up",
+                    contentDescription = "Aumentar volume",
                     modifier = Modifier.size(16.dp)
                 )
             }

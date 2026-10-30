@@ -142,11 +142,11 @@ private fun CameraRemoteScreen(
 
     val connected = status == CameraRemote.Status.CONNECTED
     val (statusText, statusColor) = when (status) {
-        CameraRemote.Status.CONNECTED -> "Open Camera on your phone" to StatusConnected
-        CameraRemote.Status.CONNECTING -> "Connecting to phone…" to StatusConnecting
-        CameraRemote.Status.DISCONNECTED -> "Not connected · tap to retry" to StatusDisconnected
-        CameraRemote.Status.NO_IPHONE -> "No paired phone" to StatusDisconnected
-        CameraRemote.Status.UNSUPPORTED -> "Not supported on this watch" to StatusDisconnected
+        CameraRemote.Status.CONNECTED -> "Abra a Câmera no iPhone" to StatusConnected
+        CameraRemote.Status.CONNECTING -> "Conectando ao iPhone…" to StatusConnecting
+        CameraRemote.Status.DISCONNECTED -> "Desconectado · toque para tentar" to StatusDisconnected
+        CameraRemote.Status.NO_IPHONE -> "Nenhum iPhone pareado" to StatusDisconnected
+        CameraRemote.Status.UNSUPPORTED -> "Não suportado neste relógio" to StatusDisconnected
     }
 
     Scaffold(timeText = { TimeText() }) {
@@ -183,7 +183,7 @@ private fun CameraRemoteScreen(
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_camera),
-                            contentDescription = "Take photo",
+                            contentDescription = "Tirar foto",
                             modifier = Modifier.size(40.dp)
                         )
                     }
@@ -198,7 +198,7 @@ private fun CameraRemoteScreen(
                         onTimerChange(next)
                     },
                     enabled = countdown == 0,
-                    label = { Text(if (timerSeconds == 0) "Instant" else "Timer ${timerSeconds}s") },
+                    label = { Text(if (timerSeconds == 0) "Na hora" else "Timer ${timerSeconds}s") },
                     colors = ChipDefaults.secondaryChipColors()
                 )
             }

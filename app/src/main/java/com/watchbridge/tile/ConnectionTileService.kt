@@ -145,7 +145,7 @@ class ConnectionTileService : TileService() {
         }.getOrNull()?.trim()?.ifEmpty { null }
         val label = bluetoothName
             ?: connection.phoneDeviceName.value
-            ?: "Your device battery"
+            ?: "Bateria do iPhone"
 
         val color = if (battery <= LOW_BATTERY_PERCENT) COLOR_DISCONNECTED else COLOR_DETAIL
         val row = LayoutElementBuilders.Row.Builder()
@@ -176,42 +176,42 @@ class ConnectionTileService : TileService() {
     private fun currentStatus(): Status {
         val state = WatchBridgeService.stateMachine?.state?.value
             ?: return Status(
-                "Not running", "Tap Start to connect to your phone",
-                COLOR_DISCONNECTED, "Start", ReconnectActivity::class.java
+                "Parado", "Toque em Iniciar para conectar ao iPhone",
+                COLOR_DISCONNECTED, "Iniciar", ReconnectActivity::class.java
             )
 
         return when (state) {
             State.READY -> Status(
-                "Connected", "Notifications from your phone are on",
-                COLOR_CONNECTED, "Open", MainActivity::class.java
+                "Conectado", "Recebendo as notificações do iPhone",
+                COLOR_CONNECTED, "Abrir", MainActivity::class.java
             )
             State.CONNECTING, State.CONNECTED, State.RECONNECTING -> Status(
-                "Connecting…", "Talking to your phone",
-                COLOR_WAITING, "Open", MainActivity::class.java
+                "Conectando…", "Falando com o iPhone",
+                COLOR_WAITING, "Abrir", MainActivity::class.java
             )
             State.WAITING_TO_RECONNECT -> Status(
-                "Reconnecting soon", "Lost the phone, retrying",
-                COLOR_WAITING, "Reconnect", ReconnectActivity::class.java
+                "Reconectando em breve", "Perdeu o iPhone, tentando de novo",
+                COLOR_WAITING, "Reconectar", ReconnectActivity::class.java
             )
             State.BLUETOOTH_OFF -> Status(
-                "Bluetooth off", "Turn on Bluetooth to reconnect",
-                COLOR_DISCONNECTED, "Open", MainActivity::class.java
+                "Bluetooth desligado", "Ligue o Bluetooth para reconectar",
+                COLOR_DISCONNECTED, "Abrir", MainActivity::class.java
             )
             State.WAITING_FOR_PHONE -> Status(
-                "Phone out of range", "Reconnects when it's nearby",
-                COLOR_WAITING, "Reconnect", ReconnectActivity::class.java
+                "iPhone fora de alcance", "Reconecta quando estiver perto",
+                COLOR_WAITING, "Reconectar", ReconnectActivity::class.java
             )
             State.ADVERTISING -> Status(
-                "Pairing…", "Pick WatchBridge in your phone's Bluetooth settings",
-                COLOR_WAITING, "Open", MainActivity::class.java
+                "Pareando…", "Escolha WatchBridge no Bluetooth do iPhone",
+                COLOR_WAITING, "Abrir", MainActivity::class.java
             )
             State.IDLE, State.DISCONNECTED -> Status(
-                "Disconnected", "Not receiving notifications",
-                COLOR_DISCONNECTED, "Reconnect", ReconnectActivity::class.java
+                "Desconectado", "Sem receber notificações",
+                COLOR_DISCONNECTED, "Reconectar", ReconnectActivity::class.java
             )
             State.FAILED -> Status(
-                "Not paired", "Pair your phone in the app",
-                COLOR_DISCONNECTED, "Open", MainActivity::class.java
+                "Não pareado", "Pareie o iPhone no app",
+                COLOR_DISCONNECTED, "Abrir", MainActivity::class.java
             )
         }
     }

@@ -52,23 +52,23 @@ object NotificationChannels {
     private class ChannelSpec(val id: String, val name: String, val description: String)
 
     private val CALL_CHANNELS = listOf(
-        ChannelSpec(CHANNEL_INCOMING_CALL, "Incoming Calls", "Phone incoming call alerts"),
-        ChannelSpec(CHANNEL_ACTIVE_CALL, "Active Calls", "Active call controls")
+        ChannelSpec(CHANNEL_INCOMING_CALL, "Chamadas recebidas", "Avisos de chamadas do iPhone"),
+        ChannelSpec(CHANNEL_ACTIVE_CALL, "Chamadas em andamento", "Controles da chamada atual")
     )
 
     /** Channels that follow the "Vibration" setting. */
     private val ALERT_CHANNELS = listOf(
-        ChannelSpec(CHANNEL_MISSED_CALL, "Missed Calls", "Phone missed call alerts"),
-        ChannelSpec(CHANNEL_VOICEMAIL, "Voicemail", "Phone voicemail notifications"),
-        ChannelSpec(CHANNEL_SOCIAL, "Social", "Messages, social media notifications"),
-        ChannelSpec(CHANNEL_SCHEDULE, "Schedule", "Calendar and reminder notifications"),
-        ChannelSpec(CHANNEL_EMAIL, "Email", "Email notifications"),
-        ChannelSpec(CHANNEL_NEWS, "News", "News notifications"),
-        ChannelSpec(CHANNEL_HEALTH, "Health & Fitness", "Health and fitness notifications"),
-        ChannelSpec(CHANNEL_BUSINESS, "Business & Finance", "Business and finance notifications"),
-        ChannelSpec(CHANNEL_LOCATION, "Location", "Location-based notifications"),
-        ChannelSpec(CHANNEL_ENTERTAINMENT, "Entertainment", "Entertainment notifications"),
-        ChannelSpec(CHANNEL_OTHER, "Other", "Other phone notifications")
+        ChannelSpec(CHANNEL_MISSED_CALL, "Chamadas perdidas", "Avisos de chamadas perdidas"),
+        ChannelSpec(CHANNEL_VOICEMAIL, "Correio de voz", "Avisos de correio de voz"),
+        ChannelSpec(CHANNEL_SOCIAL, "Social", "Mensagens e redes sociais"),
+        ChannelSpec(CHANNEL_SCHEDULE, "Agenda", "Calendário e lembretes"),
+        ChannelSpec(CHANNEL_EMAIL, "E-mail", "Notificações de e-mail"),
+        ChannelSpec(CHANNEL_NEWS, "Notícias", "Notificações de notícias"),
+        ChannelSpec(CHANNEL_HEALTH, "Saúde e fitness", "Notificações de saúde e fitness"),
+        ChannelSpec(CHANNEL_BUSINESS, "Negócios e finanças", "Notificações de negócios e finanças"),
+        ChannelSpec(CHANNEL_LOCATION, "Localização", "Notificações de localização"),
+        ChannelSpec(CHANNEL_ENTERTAINMENT, "Entretenimento", "Notificações de entretenimento"),
+        ChannelSpec(CHANNEL_OTHER, "Outros", "Outras notificações do iPhone")
     )
 
     fun createAll(context: Context, vibrate: Boolean) {

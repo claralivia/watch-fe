@@ -67,7 +67,7 @@ fun PairingScreen(
 
     val bondedDevices = adapter?.bondedDevices?.map { dev ->
         BleScanner.ScannedDevice(
-            name = dev.name ?: "Bonded Device",
+            name = dev.name ?: "Aparelho pareado",
             address = dev.address,
             rssi = 0
         )
@@ -76,7 +76,7 @@ fun PairingScreen(
     // With "Answer calls on watch" on, pairing ends with one more step: making the watch the
     // phone's call audio. Often that link comes up with the pairing; this covers when it doesn't.
     var showCallStep by remember { mutableStateOf(false) }
-    val watchName = adapter?.name ?: "this watch"
+    val watchName = adapter?.name ?: "este relógio"
 
     LaunchedEffect(smState) {
         if (smState == ConnectionStateMachine.State.READY) {
@@ -97,7 +97,7 @@ fun PairingScreen(
         ) {
             item {
                 Text(
-                    text = "Pair with phone",
+                    text = "Parear com o iPhone",
                     style = MaterialTheme.typography.title3,
                     color = MaterialTheme.colors.primary,
                     textAlign = TextAlign.Center
@@ -113,7 +113,7 @@ fun PairingScreen(
             if (bondedDevices.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Previously Paired",
+                        text = "Pareados antes",
                         style = MaterialTheme.typography.caption1,
                         color = MaterialTheme.colors.primary,
                         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
@@ -127,7 +127,7 @@ fun PairingScreen(
                         },
                         label = {
                             Text(
-                                text = device.name ?: "Bonded Device",
+                                text = device.name ?: "Aparelho pareado",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -163,7 +163,7 @@ fun PairingScreen(
                             },
                             label = {
                                 Text(
-                                    text = "Cancel",
+                                    text = "Cancelar",
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -181,7 +181,7 @@ fun PairingScreen(
                         CircularProgressIndicator()
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Connecting...\nAccept pairing on phone\nif prompted",
+                            text = "Conectando...\nAceite o pareamento\nno iPhone",
                             style = MaterialTheme.typography.body2,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colors.onSurfaceVariant
@@ -196,7 +196,7 @@ fun PairingScreen(
                             onClick = onStartAdvertising,
                             label = {
                                 Text(
-                                    text = "Start Pairing",
+                                    text = "Iniciar pareamento",
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -206,7 +206,7 @@ fun PairingScreen(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Makes this watch visible\nto your phone",
+                            text = "Deixa o relógio visível\npara o iPhone",
                             style = MaterialTheme.typography.caption2,
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colors.onSurfaceVariant
@@ -226,7 +226,7 @@ private fun CallAudioStep(watchName: String, onDone: () -> Unit) {
     ) {
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Paired!",
+            text = "Pareado!",
             style = MaterialTheme.typography.title3,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colors.primary
@@ -240,7 +240,7 @@ private fun CallAudioStep(watchName: String, onDone: () -> Unit) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "One more step for calls",
+                    text = "Mais um passo para as chamadas",
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colors.onSurface
@@ -249,9 +249,9 @@ private fun CallAudioStep(watchName: String, onDone: () -> Unit) {
                 Text(
                     // The phone lists the watch once, under the name it was paired with
                     // ("WatchBridge"); that one entry also carries the call audio
-                    text = "On your phone: Settings → Bluetooth.\n" +
-                        "The watch you just paired (\"WatchBridge\" or \"$watchName\") " +
-                        "should say Connected. If it says Not Connected, tap it.",
+                    text = "No iPhone: Ajustes → Bluetooth.\n" +
+                        "O relógio (\"WatchBridge\" ou \"$watchName\") " +
+                        "deve aparecer como Conectado. Se não, toque nele.",
                     style = MaterialTheme.typography.caption1,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colors.onSurfaceVariant
@@ -263,7 +263,7 @@ private fun CallAudioStep(watchName: String, onDone: () -> Unit) {
             onClick = onDone,
             label = {
                 Text(
-                    text = "Done",
+                    text = "Pronto",
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -273,7 +273,7 @@ private fun CallAudioStep(watchName: String, onDone: () -> Unit) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Already Connected? Just tap Done.",
+            text = "Já está conectado? Toque em Pronto.",
             style = MaterialTheme.typography.caption2,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colors.onSurfaceVariant
@@ -304,7 +304,7 @@ private fun AdvertisingContent() {
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Ready to Pair",
+            text = "Pronto para parear",
             style = MaterialTheme.typography.body1,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colors.primary
@@ -320,14 +320,16 @@ private fun AdvertisingContent() {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "On your phone:",
+                    text = "No iPhone:",
                     style = MaterialTheme.typography.body2,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colors.onSurface
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "1. Open Settings\n2. Tap Bluetooth\n3. Tap this watch to pair",
+                    // On some iPhones the watch never shows up in Settings → Bluetooth;
+                    // connecting from the free nRF Connect app triggers the same pairing
+                    text = "1. Abra o app nRF Connect\n2. Toque em Connect\n   em WatchBridge\n3. Aceite o pareamento",
                     style = MaterialTheme.typography.caption1,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colors.onSurfaceVariant
