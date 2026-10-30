@@ -32,6 +32,12 @@ class AppIconResolver(private val context: Context) {
         private const val BUNDLED_ICON_DIR = "app_icons"
 
         private const val ICON_SIZE_PX = 128
+
+        /**
+         * Log tag read by scripts/relogio.ps1 ("icones"): it collects the bundle IDs logged here,
+         * downloads their App Store icons on the PC and bundles them into the next build.
+         */
+        const val MISSING_ICONS_TAG = "AppIcons"
     }
 
     private val memoryCache = LruCache<String, Bitmap>(40)
@@ -40,6 +46,15 @@ class AppIconResolver(private val context: Context) {
     private val bundledIcons: Map<String, String> by lazy {
         context.assets.list(BUNDLED_ICON_DIR).orEmpty()
             .associateBy { it.substringBeforeLast('.').lowercase(Locale.ROOT) }
+    }
+
+    fun hasBundledIcon(bundleId: String): Boolean =
+        bundledIcons.containsKey(bundleId.lowercase(Locale.ROOT))
+
+    /** Log the apps that have notified so far but have no bundled icon (see [MISSING_ICONS_TAG]). */
+    fun logMissing(bundleIds: Collection<String>) {
+        val missing = bundleIds.filterNot(::hasBundledIcon)
+        if (missing.isNotEmpty()) Log.i(MISSING_ICONS_TAG, "Sem ícone: ${missing.joinToString(",")}")
     }
 
     /** Get the bundled icon for a bundle identifier, or null if the APK doesn't ship one. */

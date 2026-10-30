@@ -105,6 +105,8 @@ class WatchBridgeService : Service() {
         val callHandler = CallNotificationHandler(this, renderer)
         val appNameResolver = AppNameResolver(this)
         val appIconResolver = AppIconResolver(this)
+        // Apps that already notified but have no bundled icon, for the PC icon script
+        serviceScope.launch { appIconResolver.logMissing(settings.getSeenApps()) }
         val pipe = AncsNotificationPipeline(
             context = this,
             connectionManager = connMgr,

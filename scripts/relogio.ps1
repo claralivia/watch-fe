@@ -7,19 +7,23 @@
   .\scripts\relogio.ps1 build                 # gera o APK
   .\scripts\relogio.ps1 parear                # pareia o PC com o relógio (uma vez por Wi-Fi/rede)
   .\scripts\relogio.ps1 conectar 192.168.0.50:41234
-  .\scripts\relogio.ps1 instalar              # compila (se preciso) e instala/atualiza
+  .\scripts\relogio.ps1 instalar              # compila e instala/atualiza
+  .\scripts\relogio.ps1 icones                # baixa os ícones dos apps que chegaram sem ícone
+  .\scripts\relogio.ps1 icones com.nu.iphone  # ou de apps específicos (identificador do app no iOS)
   .\scripts\relogio.ps1 logs                  # acompanha os logs do app ao vivo
   .\scripts\relogio.ps1 bateria-zerar         # zera as estatísticas de bateria (início de uma medição)
   .\scripts\relogio.ps1 bateria-relatorio     # salva o relatório em medicoes\
 #>
 param(
     [Parameter(Position = 0, Mandatory = $true)]
-    [ValidateSet('build', 'parear', 'conectar', 'instalar', 'logs', 'bateria-zerar', 'bateria-relatorio', 'desinstalar')]
+    [ValidateSet('build', 'parear', 'conectar', 'instalar', 'icones', 'logs', 'bateria-zerar', 'bateria-relatorio', 'desinstalar')]
     [string]$Comando,
 
-    [Parameter(Position = 1)]
-    [string]$Endereco
+    # "conectar": IP:porta. "icones": identificadores de apps do iOS (opcional)
+    [Parameter(Position = 1, ValueFromRemainingArguments = $true)]
+    [string[]]$Argumentos
 )
+$Endereco = $Argumentos | Select-Object -First 1
 
 $ErrorActionPreference = 'Stop'
 
@@ -28,6 +32,24 @@ $Adb = Join-Path $Kit 'sdk\platform-tools\adb.exe'
 $Projeto = Split-Path $PSScriptRoot -Parent
 $Apk = Join-Path $Projeto 'app\build\outputs\apk\release\app-release.apk'
 $Pacote = 'com.watchfe.bridge'
+$PastaIcones = Join-Path $Projeto 'app\src\main\assets\app_icons'
+
+# Downloads an iPhone app's icon from the App Store (on the PC: the watch app has no internet)
+# into the APK's assets, named after the bundle ID, which is how AppIconResolver finds it.
+function BaixarIcone([string]$bundleId) {
+    $jaTem = Get-ChildItem $PastaIcones | Where-Object { $_.BaseName -ieq $bundleId }
+    if ($jaTem) { Write-Host "  $bundleId : já tem ícone"; return }
+    foreach ($pais in 'br', 'us') {
+        $r = Invoke-RestMethod "https://itunes.apple.com/lookup?bundleId=$([uri]::EscapeDataString($bundleId))&country=$pais"
+        $app = $r.results | Select-Object -First 1
+        if (-not $app) { continue }
+        $url = $app.artworkUrl100 -replace '/\d+x\d+bb\.(jpg|png|webp)$', '/128x128bb.png'
+        Invoke-WebRequest $url -OutFile (Join-Path $PastaIcones "$bundleId.png")
+        Write-Host "  $bundleId : $($app.trackName)" -ForegroundColor Green
+        return
+    }
+    Write-Host "  $bundleId : não está na App Store (app da Apple ou removido), fica com o ícone da categoria" -ForegroundColor Yellow
+}
 
 function Build {
     $env:JAVA_HOME = Join-Path $Kit 'jdk'
@@ -76,10 +98,29 @@ switch ($Comando) {
     }
 
     'instalar' {
-        if (-not (Test-Path $Apk)) { Build }
+        Build
         ExigirRelogio
         Adb install -r $Apk
         Write-Host 'Instalado. Abra o app "WatchBridge" no relógio para dar as permissões e parear com o iPhone.' -ForegroundColor Green
+    }
+
+    'icones' {
+        $ids = @($Argumentos | Where-Object { $_ })
+        if (-not $ids) {
+            # The app logs "Sem ícone: a,b,c" at startup and for every icon-less notification
+            ExigirRelogio
+            $ids = & $Adb logcat -d -s 'AppIcons:I' |
+                Select-String 'Sem .{1,3}cone: (.+)$' |
+                ForEach-Object { $_.Matches[0].Groups[1].Value -split ',' } |
+                ForEach-Object { $_.Trim() } | Where-Object { $_ } | Sort-Object -Unique
+        }
+        if (-not $ids) {
+            Write-Host 'Nenhum app sem ícone registrado. Abra o WatchBridge no relógio (ou espere uma notificação) e rode de novo.'
+            return
+        }
+        Write-Host "Baixando ícones da App Store para $PastaIcones"
+        foreach ($id in $ids) { BaixarIcone $id }
+        Write-Host 'Pronto. Rode ".\scripts\relogio.ps1 instalar" para levar os ícones ao relógio.' -ForegroundColor Green
     }
 
     'logs' {

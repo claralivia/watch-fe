@@ -239,8 +239,11 @@ class AncsNotificationPipeline(
     }
 
     /** Icons are bundled in the APK (no network), so this only guards against a slow asset read. */
-    private suspend fun resolveAppIcon(appId: String): Bitmap? =
-        withTimeoutOrNull(ICON_WAIT_MS) { appIconResolver.getIcon(appId) }
+    private suspend fun resolveAppIcon(appId: String): Bitmap? {
+        val icon = withTimeoutOrNull(ICON_WAIT_MS) { appIconResolver.getIcon(appId) }
+        if (icon == null) appIconResolver.logMissing(listOf(appId))
+        return icon
+    }
 
     private fun onAppAttributesReceived(attrs: AncsAttributeParser.AppAttributes) {
         val displayName = attrs.displayName
