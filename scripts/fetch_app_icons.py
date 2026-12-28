@@ -3,8 +3,7 @@
 Downloads the App Store icons of popular iPhone apps into the APK's assets, so the
 watch can show them right away, without ever needing internet for these apps.
 
-Apps not listed here still get their real icon: the watch downloads it the first
-time that app sends a notification (see AppIconResolver.kt).
+Apps without an embedded icon show the category icon (the watch has no internet).
 
 To add an app, append its bundle ID below and re-run:
     python3 scripts/fetch_app_icons.py

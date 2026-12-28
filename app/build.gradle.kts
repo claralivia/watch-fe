@@ -42,7 +42,7 @@ android {
                 "proguard-rules.pro"
             )
             // Installed only by us over adb, never through a store: when no release keystore is
-            // set, sign with this PC's debug key (same as assistente-voz-central). Only an APK
+            // set, sign with this PC's debug key . Only an APK
             // signed with that key can update the app on the watch.
             signingConfig = if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
                 signingConfigs.getByName("release")

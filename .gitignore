@@ -4,7 +4,6 @@ build/
 
 # IntelliJ IDEA/Android Studio files
 .idea/
-.claude/
 *.iml
 *.iws
 *.ipr

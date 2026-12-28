@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   Compila, instala e mede a bateria do app de notificações no Galaxy Watch, usando o kit
-  portátil em C:\Users\User\android-build-tools (sem Android Studio).
+  portátil (sem Android Studio). A pasta do kit vem da variável ANDROID_BUILD_TOOLS.
 
 .EXAMPLE
   .\scripts\relogio.ps1 build                 # gera o APK
@@ -27,7 +27,7 @@ $Endereco = $Argumentos | Select-Object -First 1
 
 $ErrorActionPreference = 'Stop'
 
-$Kit = 'C:\Users\User\android-build-tools'
+$Kit = if ($env:ANDROID_BUILD_TOOLS) { $env:ANDROID_BUILD_TOOLS } else { Join-Path $HOME 'android-build-tools' }
 $Adb = Join-Path $Kit 'sdk\platform-tools\adb.exe'
 $Projeto = Split-Path $PSScriptRoot -Parent
 $Apk = Join-Path $Projeto 'app\build\outputs\apk\release\app-release.apk'
