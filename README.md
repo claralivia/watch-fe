@@ -8,6 +8,10 @@ próprio iOS oferece a qualquer acessório pareado (ANCS para notificações e A
 > partir do fork [Irwanripansyahh/watchbridge](https://github.com/Irwanripansyahh/watchbridge).
 > A base do protocolo e das telas é deles.
 
+![Telas do app no formato do relógio](docs/telas.png)
+
+<sub>Capturas do app rodando em emulador, com um contato de exemplo.</sub>
+
 ## O que eu mudei
 
 - **Sem internet:** as permissões de rede e de instalação de pacotes são removidas no manifesto.
